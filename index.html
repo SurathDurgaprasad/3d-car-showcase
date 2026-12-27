@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Halcyon S1 model viewer</title>
-<meta name="claude:search" content="An interactive 3D model viewer for an original concept supercar called the Halcyon S1. You orbit, pan and zoom around the car like in a CAD program, snap to front, side, top and iso views with a view cube, switch to orthographic, wireframe, x-ray or clay, show dimensions, cut a section, explode the parts, open the scissor doors and repaint it. Studio-grey interface with a full-screen 3D stage.">
-<meta name="description" content="Orbit, pan and zoom an original 3D concept supercar like a CAD model: view cube, orthographic and x-ray modes, dimensions, section cut, exploded view and paint.">
+<title>3D car showcase</title>
+<meta name="claude:search" content="An interactive 3D showroom of four original concept cars: a mid-engine supercar, a track hypercar, a front-engine grand tourer and an electric hypercar. You orbit, pan and zoom around each car like in a CAD program, snap views with a view cube, switch to orthographic, wireframe, x-ray or clay, measure between points, show dimensions, cut sections, explode the parts, open the doors, change paint, wheels, calipers and ride height, and switch between studio, night, sunset and blueprint scenes.">
+<meta name="description" content="Four original concept cars in a 3D showroom you can orbit, pan and zoom like a CAD model: view cube, measure tool, section cut, exploded view, night and blueprint scenes, paint and wheel choices.">
 <meta name="theme-color" content="#dfe2e7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22none%22 stroke=%22%2318202b%22 stroke-width=%223%22/%3E%3Cpath d=%22M5 20 27 12%22 stroke=%22%232448c9%22 stroke-width=%223%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,11 +40,13 @@
   <div class="brand">
     <span class="mark" aria-hidden="true"></span>
     <div>
-      <h1>Halcyon S1</h1>
-      <p>Concept supercar, full-size model</p>
+      <h1 id="carName">Halcyon S1</h1>
+      <p id="carKind">Mid-engine supercar</p>
     </div>
   </div>
+  <nav id="garage" class="garage" aria-label="Choose a car"></nav>
   <div class="actions">
+    <button type="button" id="tourBtn" class="ghost" aria-pressed="false">Play tour</button>
     <button type="button" id="helpBtn" class="ghost">Controls</button>
     <button type="button" id="shotBtn" class="ghost">Save image</button>
     <button type="button" id="panelToggle" class="solid" aria-expanded="false" aria-controls="panel">Inspector</button>
@@ -55,6 +57,7 @@
   <div id="stage">
     <div class="loading" aria-live="polite">Building the model</div>
   </div>
+  <div id="building" class="building" aria-live="polite"></div>
 
   <nav class="views" aria-label="Camera views">
     <button type="button" data-view="Iso" aria-pressed="true" title="Iso view (0)">Iso</button>
@@ -82,6 +85,26 @@
     </section>
 
     <section>
+      <h2>Wheels</h2>
+      <label class="field"><span>Rim design</span><select id="rimStyle"></select></label>
+      <div class="row-label">Brake calipers</div>
+      <div id="calipers" class="swatches five" role="group" aria-label="Caliper colours"></div>
+    </section>
+
+    <section>
+      <h2>Scene</h2>
+      <fieldset class="seg four" aria-label="Scene">
+        <label><input type="radio" name="scene" value="studio" checked><span>Studio</span></label>
+        <label><input type="radio" name="scene" value="night"><span>Night</span></label>
+        <label><input type="radio" name="scene" value="sunset"><span>Sunset</span></label>
+        <label><input type="radio" name="scene" value="blueprint"><span>Blueprint</span></label>
+      </fieldset>
+      <div class="toggles">
+        <label class="sw"><input type="checkbox" id="optGlow"><span>Light glow</span><kbd>B</kbd></label>
+      </div>
+    </section>
+
+    <section>
       <h2>Display</h2>
       <fieldset class="seg five" aria-label="Render mode">
         <label><input type="radio" name="mode" value="shaded" checked><span>Shaded</span></label>
@@ -99,6 +122,15 @@
     </section>
 
     <section>
+      <h2>Measure</h2>
+      <div class="toggles">
+        <label class="sw"><input type="checkbox" id="optMeasure"><span>Measure between two points</span><kbd>R</kbd></label>
+      </div>
+      <p class="readout"><output id="measureOut">Off</output></p>
+      <button type="button" id="measureClear" class="ghost small">Clear points</button>
+    </section>
+
+    <section>
       <h2>Move parts</h2>
       <div class="toggles">
         <label class="sw"><input type="checkbox" id="optDoors"><span>Open doors</span><kbd>D</kbd></label>
@@ -108,6 +140,8 @@
       </div>
       <label class="range"><span>Steering <output id="steerOut">0°</output></span>
         <input type="range" id="steer" min="-28" max="28" step="1" value="0"></label>
+      <label class="range"><span>Ride height <output id="rideOut">0 mm</output></span>
+        <input type="range" id="ride" min="-40" max="60" step="5" value="0"></label>
       <label class="range"><span>Exploded view <output id="explodeOut">0%</output></span>
         <input type="range" id="explode" min="0" max="100" step="1" value="0"></label>
     </section>
@@ -130,14 +164,17 @@
     </section>
 
     <section class="spec">
-      <h2>Model</h2>
+      <h2>About this car</h2>
+      <p id="carBlurb" class="blurb"></p>
       <dl>
         <div><dt>Length</dt><dd><span id="specL">0</span> mm</dd></div>
         <div><dt>Width</dt><dd><span id="specW">0</span> mm</dd></div>
         <div><dt>Height</dt><dd><span id="specH">0</span> mm</dd></div>
+        <div><dt>Wheelbase</dt><dd><span id="specWB">0</span> mm</dd></div>
+        <div><dt>Doors</dt><dd id="specDoors">Scissor</dd></div>
         <div><dt>Triangles</dt><dd id="tris">0</dd></div>
       </dl>
-      <p class="note">An original design built from code for this viewer. It isn't based on any real car.</p>
+      <p class="note">Every car here is an original design built from code for this showroom. None of them is based on a real car or brand.</p>
     </section>
   </aside>
 
@@ -162,6 +199,7 @@
         <li><b>Zoom</b> scroll, toward the pointer</li>
         <li><b>Focus</b> double-click a point on the car</li>
         <li><b>Snap a view</b> click the cube, an edge or a corner</li>
+        <li><b>Measure</b> turn on Measure, then click two points</li>
       </ul>
       <h3>Touch</h3>
       <ul>
@@ -172,12 +210,13 @@
     <div>
       <h3>Keys</h3>
       <ul class="keys">
+        <li><kbd>C</kbd> Next car</li>
         <li><kbd>0</kbd> Iso <kbd>1</kbd> Front <kbd>2</kbd> Back</li>
         <li><kbd>3</kbd> Left <kbd>4</kbd> Right <kbd>5</kbd> Top <kbd>6</kbd> Bottom</li>
         <li><kbd>F</kbd> Fit the car in view</li>
-        <li><kbd>O</kbd> Orthographic on or off</li>
-        <li><kbd>V</kbd> Next render mode</li>
-        <li><kbd>M</kbd> Dimensions <kbd>G</kbd> Grid</li>
+        <li><kbd>O</kbd> Orthographic <kbd>V</kbd> Next render mode</li>
+        <li><kbd>M</kbd> Dimensions <kbd>G</kbd> Grid <kbd>B</kbd> Glow</li>
+        <li><kbd>R</kbd> Measure <kbd>Esc</kbd> Stop measuring</li>
         <li><kbd>D</kbd> Doors <kbd>L</kbd> Lights <kbd>W</kbd> Wheels</li>
         <li><kbd>T</kbd> Turntable <kbd>X</kbd> Section cut</li>
         <li><kbd>P</kbd> Save image <kbd>Arrows</kbd> Pan</li>
@@ -192,7 +231,7 @@
   <img id="shotImg" alt="Image of the current 3D view">
   <p class="note">If the button does nothing in your browser, right-click the image and save it.</p>
   <div class="row">
-    <a id="shotSave" class="solid button" download="halcyon-s1.png" href="#">Download PNG</a>
+    <a id="shotSave" class="solid button" download="car.png" href="#">Download PNG</a>
     <button type="button" id="shotClose" class="ghost">Close</button>
   </div>
 </dialog>
@@ -204,7 +243,6 @@
 </div>
 
 <script>
-  // Keep the hidden select and the friendlier radio buttons in step.
   document.addEventListener('change', function (e) {
     if (e.target.name === 'secAxisR') {
       var s = document.getElementById('secAxis');
