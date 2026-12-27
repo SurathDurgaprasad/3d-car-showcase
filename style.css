@@ -298,3 +298,12 @@ body[data-scene=blueprint] .views, body[data-scene=blueprint] .status {
 #stripeColors { margin-top: 6px; }
 .garage { justify-content: flex-start; mask-image: linear-gradient(90deg, #000 92%, transparent); }
 @media (min-width: 1500px) { .garage { justify-content: center; mask-image: none; } }
+
+/* With many cars, the garage gets its own row under the bar. */
+.bar { grid-template-columns: auto minmax(0, 1fr) auto; }
+.garage { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; margin: 0 -4px; }
+.garage button span { display: none; }
+.garage button { min-height: 38px; padding: 4px 12px; }
+@media (min-width: 1500px) { .garage { justify-content: center; mask-image: none; } }
+
+.row-label.gap { margin-top: 12px; }

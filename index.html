@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3D car showcase</title>
-<meta name="claude:search" content="An interactive 3D showroom of eight original concept cars, from a mid-engine supercar, track hypercar, grand tourer and electric hypercar to a race prototype, open roadster, lifted rally car and wedge supercar. You orbit, pan and zoom around each car like in a CAD program, snap views with a view cube, switch to orthographic, wireframe, x-ray or clay, measure between points, show dimensions, cut sections, explode the parts, open the doors, change paint, wheels, calipers and ride height, and switch between studio, night, sunset and blueprint scenes.">
-<meta name="description" content="Eight original concept cars in a 3D showroom you can orbit, pan and zoom like a CAD model: view cube, measure tool, section cut, exploded view, night and blueprint scenes, paint and wheel choices.">
+<meta name="claude:search" content="An interactive 3D showroom of eleven original cars, from supercars, a race prototype, a roadster and a rally car to a realistic sports sedan, performance SUV and hot hatch. You orbit, pan and zoom around each car like in a CAD program, snap views with a view cube, switch to orthographic, wireframe, x-ray or clay, measure between points, show dimensions, cut sections, explode the parts, open the doors, change paint, wheels, calipers and ride height, and switch between studio, night, sunset and blueprint scenes.">
+<meta name="description" content="Eleven original cars in a 3D showroom you can orbit, pan and zoom like a CAD model: view cube, measure tool, section cut, exploded view, night and blueprint scenes, paint and wheel choices.">
 <meta name="theme-color" content="#dfe2e7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22none%22 stroke=%22%2318202b%22 stroke-width=%223%22/%3E%3Cpath d=%22M5 20 27 12%22 stroke=%22%232448c9%22 stroke-width=%223%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -91,7 +91,9 @@
     <section>
       <h2>Wheels</h2>
       <label class="field"><span>Rim design</span><select id="rimStyle"></select></label>
-      <div class="row-label">Brake calipers</div>
+      <div class="row-label">Wheel finish</div>
+      <div id="rimColors" class="swatches five" role="group" aria-label="Wheel finish"></div>
+      <div class="row-label gap">Brake calipers</div>
       <div id="calipers" class="swatches five" role="group" aria-label="Caliper colours"></div>
     </section>
 
@@ -178,7 +180,7 @@
         <div><dt>Doors</dt><dd id="specDoors">Scissor</dd></div>
         <div><dt>Triangles</dt><dd id="tris">0</dd></div>
       </dl>
-      <p class="note">Every car here is an original design built from code for this showroom. None of them is based on a real car or brand.</p>
+      <p class="note">Every car here is an original design built from code for this showroom. None of them is based on a real car or brand, and the number plates show only the model name.</p>
     </section>
   </aside>
 

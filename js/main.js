@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -35,7 +34,31 @@ stage.appendChild(labelRenderer.domElement);
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+// A photo-studio environment: a dark room with long softboxes, which gives car paint
+// the crisp reflection lines you see in real car photography.
+function studioEnvironment() {
+  const env = new THREE.Scene();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(30, 14, 30), new THREE.MeshBasicMaterial({ color: 0x24272c, side: THREE.BackSide }));
+  room.position.y = 6.9;
+  env.add(room);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: 0x4a4d52 }));
+  ground.rotation.x = -Math.PI / 2;
+  env.add(ground);
+  const box = (w, h, power, pos, rot) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(power), side: THREE.DoubleSide }));
+    m.position.set(...pos); m.rotation.set(...rot);
+    env.add(m);
+  };
+  box(16, 2.4, 9, [0, 13.5, 0], [Math.PI / 2, 0, 0]);
+  box(16, 0.9, 6, [0, 13.4, 3.6], [Math.PI / 2, 0, 0]);
+  box(16, 0.9, 6, [0, 13.4, -3.6], [Math.PI / 2, 0, 0]);
+  box(12, 2.6, 4, [0, 4.5, 14.8], [0, 0, 0]);
+  box(12, 2.6, 4, [0, 4.5, -14.8], [0, 0, 0]);
+  box(5, 5, 3, [14.8, 4, 0], [0, Math.PI / 2, 0]);
+  box(5, 5, 2, [-14.8, 4, 0], [0, Math.PI / 2, 0]);
+  return env;
+}
+scene.environment = pmrem.fromScene(studioEnvironment(), 0.02).texture;
 
 const persp = new THREE.PerspectiveCamera(35, 1, 0.05, 200);
 const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 200);
@@ -117,7 +140,7 @@ const state = {
   doors: false, lights: true, spin: false, turntable: false, measure: false,
   steer: 0, explode: 0, ride: 0, section: false, secAxis: 'x', secPos: 0.5,
   paint: '#a8131d', finish: 'metallic', caliper: '#e0a526', rim: null, view: 'Iso',
-  stripes: false, stripe: '#f4f5f7',
+  stripes: false, stripe: '#f4f5f7', rimColor: '#2b2e33',
 };
 let doorT = 0, lightT = 1, explodeT = 0, rideT = 0;
 
@@ -216,10 +239,10 @@ function loadCar(id, { resetLook = true } = {}) {
   carMeshes = [];
   car.traverse((o) => { if (o.isMesh) carMeshes.push(o); });
   if (resetLook) {
-    state.paint = def.paint; state.caliper = def.caliper;
+    state.paint = def.paint; state.caliper = def.caliper; state.rimColor = def.rimColor || '#2b2e33';
   }
   clearMeasure();
-  applyPaint(); markSwatch(); applyCaliper(); applyStripes(); applyMode(); applySection();
+  applyPaint(); markSwatch(); applyCaliper(); applyRim(); applyStripes(); applyMode(); applySection();
   buildDims(); dims.visible = state.dims;
   updateSpec();
   document.querySelectorAll('[data-car]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.car === def.id)));
@@ -322,6 +345,14 @@ function applyStripes() {
   parts.stripes.visible = state.stripes;
   mats.stripe.color.set(state.stripe);
   document.querySelectorAll('#stripeColors .swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hex === state.stripe)));
+}
+const RIMS = [
+  { name: 'Gunmetal', hex: '#2b2e33' }, { name: 'Silver', hex: '#c8ccd2' }, { name: 'Gloss black', hex: '#0f1012' },
+  { name: 'Bronze', hex: '#8a6a3c' }, { name: 'Gold', hex: '#c9a227' },
+];
+function applyRim() {
+  mats.rim.color.set(state.rimColor);
+  document.querySelectorAll('#rimColors .swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hex === state.rimColor)));
 }
 function applyCaliper() {
   mats.caliper.color.set(state.caliper);
@@ -652,6 +683,8 @@ $('calipers').innerHTML = CALIPERS.map((p) => `<button type="button" class="swat
 $('stripeColors').innerHTML = STRIPES.map((p) => `<button type="button" class="swatch small" style="--c:${p.hex}" data-hex="${p.hex}" aria-label="${p.name} stripes" title="${p.name}"></button>`).join('');
 $('stripeColors').addEventListener('click', (e) => { const b = e.target.closest('.swatch'); if (!b) return; state.stripe = b.dataset.hex; if (!state.stripes) $('optStripes').click(); applyStripes(); });
 bindToggle('optStripes', 'stripes', applyStripes);
+$('rimColors').innerHTML = RIMS.map((p) => `<button type="button" class="swatch small" style="--c:${p.hex}" data-hex="${p.hex}" aria-label="${p.name} wheels" title="${p.name}"></button>`).join('');
+$('rimColors').addEventListener('click', (e) => { const b = e.target.closest('.swatch'); if (!b) return; state.rimColor = b.dataset.hex; applyRim(); });
 $('calipers').addEventListener('click', (e) => { const b = e.target.closest('.swatch'); if (!b) return; state.caliper = b.dataset.hex; applyCaliper(); });
 
 $('panelToggle').addEventListener('click', () => {

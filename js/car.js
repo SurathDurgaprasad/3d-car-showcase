@@ -65,7 +65,7 @@ function airfoil(chord, thick, camberAmt = 0.06) {
 export function createMaterials() {
   const m = {
     paint: new THREE.MeshPhysicalMaterial({ color: 0xa8131d, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.035, side: THREE.DoubleSide }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x0b0f15, metalness: 0.1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.0, transparent: true, opacity: 0.93 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0x0c1218, metalness: 0.0, roughness: 0.0, clearcoat: 1, clearcoatRoughness: 0.0, transparent: true, opacity: 0.55, envMapIntensity: 0.9 }),
     carbon: new THREE.MeshPhysicalMaterial({ color: 0x15171a, metalness: 0.3, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.35, envMapIntensity: 0.5 }),
     trim: new THREE.MeshStandardMaterial({ color: 0x0c0d10, metalness: 0.2, roughness: 0.7, side: THREE.DoubleSide }),
     interior: new THREE.MeshStandardMaterial({ color: 0x2a2523, metalness: 0.0, roughness: 0.85, side: THREE.DoubleSide }),
@@ -80,6 +80,9 @@ export function createMaterials() {
     led: new THREE.MeshStandardMaterial({ color: 0xf2f6ff, emissive: 0xdfe9ff, emissiveIntensity: 0.6, roughness: 0.3 }),
     tail: new THREE.MeshStandardMaterial({ color: 0x4a0508, emissive: 0xff0012, emissiveIntensity: 0.5, roughness: 0.3 }),
     stripe: new THREE.MeshPhysicalMaterial({ color: 0xf4f5f7, metalness: 0.1, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 }),
+    gap: new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.9, metalness: 0, side: THREE.DoubleSide }),
+    handle: new THREE.MeshStandardMaterial({ color: 0x1d1f23, metalness: 0.7, roughness: 0.3 }),
+    lens: new THREE.MeshStandardMaterial({ color: 0x9aa6b8, emissive: 0xe6eeff, emissiveIntensity: 0.4, metalness: 0.2, roughness: 0.1 }),
     screen: new THREE.MeshPhysicalMaterial({ color: 0x9fb4c8, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.32, side: THREE.DoubleSide }),
   };
   for (const [k, v] of Object.entries(m)) v.name = k;
@@ -89,7 +92,7 @@ export function createMaterials() {
 const LABELS = {
   paint: 'Body panel', glass: 'Glass', carbon: 'Carbon trim', trim: 'Trim', interior: 'Cabin',
   leather: 'Seat', tyre: 'Tyre', rim: 'Wheel', rimInner: 'Wheel barrel', chrome: 'Centre lock',
-  disc: 'Brake disc', caliper: 'Brake caliper', lampGlass: 'Lamp housing', led: 'Headlight', tail: 'Tail light', stripe: 'Racing stripe', screen: 'Windscreen',
+  disc: 'Brake disc', caliper: 'Brake caliper', lampGlass: 'Lamp housing', led: 'Headlight', tail: 'Tail light', stripe: 'Racing stripe', screen: 'Windscreen', gap: 'Panel gap', handle: 'Door handle', lens: 'Headlight',
 };
 function mesh(g, mat, name) {
   const m = new THREE.Mesh(g, mat);
@@ -279,7 +282,9 @@ function buildWheel(D, width, mats, side, style) {
   const rimR = R - wall;
   const prof = [
     [rimR - 0.005, -hw + 0.012], [rimR + 0.04, -hw - 0.004], [R - 0.03, -hw + 0.002], [R - 0.008, -hw + 0.02],
-    [R, -hw + 0.05], [R + 0.002, 0], [R, hw - 0.05], [R - 0.008, hw - 0.02], [R - 0.03, hw - 0.002],
+    [R, -hw + 0.05],
+    ...[-0.36, 0, 0.36].flatMap((g) => [[R + 0.002, g * hw - 0.012], [R - 0.007, g * hw - 0.007], [R - 0.007, g * hw + 0.007], [R + 0.002, g * hw + 0.012]]),
+    [R, hw - 0.05], [R - 0.008, hw - 0.02], [R - 0.03, hw - 0.002],
     [rimR + 0.04, hw + 0.004], [rimR - 0.005, hw - 0.012],
   ].map(([r, y]) => new THREE.Vector2(r, y));
   const tyreG = new THREE.LatheGeometry(prof, 72);
@@ -324,6 +329,14 @@ function buildWheel(D, width, mats, side, style) {
   const hubG = new THREE.CylinderGeometry(0.055, 0.06, 0.05, 6);
   hubG.rotateX(Math.PI / 2); hubG.translate(0, 0, hw - 0.03);
   look.add(mesh(hubG, mats.chrome, 'Centre lock'));
+  if (style !== 'aero') for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * TAU + 0.31;
+    const nutG = new THREE.CylinderGeometry(0.011, 0.011, 0.024, 6);
+    nutG.rotateX(Math.PI / 2);
+    const nut = mesh(nutG, mats.chrome, 'Wheel nut');
+    nut.position.set(Math.cos(a) * 0.08 * sc, Math.sin(a) * 0.08 * sc, hw - 0.03);
+    look.add(nut);
+  }
   const discG = new THREE.CylinderGeometry(0.195 * sc, 0.195 * sc, 0.032, 64);
   discG.rotateX(Math.PI / 2); discG.translate(0, 0, hw - 0.12);
   look.add(mesh(discG, mats.disc, 'Brake disc'));
@@ -341,6 +354,19 @@ function buildWheel(D, width, mats, side, style) {
   return { mount, spin };
 }
 
+function plateTexture(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 112;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f2f3f0'; g.fillRect(0, 0, 512, 112);
+  g.strokeStyle = '#1a1c20'; g.lineWidth = 6; g.strokeRect(5, 5, 502, 102);
+  g.fillStyle = '#16181c'; g.font = '700 64px "Saira Semi Condensed", Arial, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 60);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 // ---------- Build one car ----------
 export function buildCar(mats, def, opts = {}) {
   const K = makeKit(def);
@@ -352,21 +378,43 @@ export function buildCar(mats, def, opts = {}) {
   car.add(sprung);
   const parts = { sprung };
 
-  const dr = def.door;
-  const sw = def.sideWindow || null;
-  const swTop = sw ? curve(sw.top) : null;
-  const swRange = (x) => [dr.tBelt, asin(swTop(x))];
+  // Doors: a list (front first). Older entries give one door plus a side window.
+  const doorList = (def.doors || [{ ...def.door, window: def.sideWindow || null }]).map((d) => ({ ...d, top: d.window ? curve(d.window.top) : null }));
+  const dr = doorList[0];
+  const sw = dr.window;
   const open = def.roadster || null;
+  const ws = def.windscreen;
+  const wsS0 = ws ? (x) => lerp(ws.s0[0], ws.s0[1], smooth(ws.x0, ws.x1, x)) : null;
+  const rgH = def.rearGlass ? (x) => lerp(def.rearGlass.half[0], def.rearGlass.half[1], smooth(def.rearGlass.x0, def.rearGlass.x1, x)) : null;
+  const fixedWins = (def.fixedWindows || []).map((w) => ({ ...w, topC: curve(w.top) }));
+  // Glass sits in openings, so the painted skin is cut away beneath it and the cabin shows through.
+  const underGlass = (x, theta) => {
+    const e = 0.012;
+    if (ws && x > ws.x0 + e && x < ws.x1 - e && theta > asin(wsS0(x)) + e && theta < Math.PI - asin(wsS0(x)) - e) return true;
+    const g = def.roofGlass;
+    if (g && x > g.x0 + e && x < g.x1 - e && Math.abs(theta - Math.PI / 2) < g.half - e) return true;
+    const r = def.rearGlass;
+    if (r && x > r.x0 + e && x < r.x1 - e && Math.abs(theta - Math.PI / 2) < rgH(x) - e) return true;
+    let t = theta > Math.PI / 2 ? Math.PI - theta : theta;
+    for (const w of fixedWins) if (x > w.x0 + e && x < w.x1 - e && t > w.tBelt + e && t < asin(w.topC(x)) - e) return true;
+    return false;
+  };
   const inCut = (x, theta) => {
     let t = theta;
     if (t > Math.PI / 2) t = Math.PI - t;
-    // Open cockpit of a roadster.
     if (open && x > open.x0 && x < open.x1 && t > asin(open.s)) return true;
-    if (x < dr.x0 + 0.015 || x > dr.x1 - 0.015) return false;
-    if (t < dr.t0 + 0.02) return false;
-    const top = sw && x > sw.x0 + 0.01 && x < sw.x1 - 0.01 ? asin(swTop(x)) - 0.02 : dr.tBelt - 0.02;
-    return t < top;
+    if (underGlass(x, theta)) return true;
+    for (const d of doorList) {
+      if (x < d.x0 + 0.015 || x > d.x1 - 0.015 || t < d.t0 + 0.02) continue;
+      const w = d.window;
+      const top = w && x > w.x0 + 0.01 && x < w.x1 - 0.01 ? asin(d.top(x)) - 0.02 : d.tBelt - 0.02;
+      if (t < top) return true;
+    }
+    return false;
   };
+  // Thin dark shut lines between panels.
+  const shutX = (x, range, side = null, w = 0.003) => mesh(K.patch({ x0: x - w, x1: x + w, range: side ? side(range) : range, nx: 1, nt: 24, offset: 0.0048 }), mats.gap, 'Panel gap');
+  const shutT = (x0, x1, t, side = null, w = 0.005) => mesh(K.patch({ x0, x1, range: side ? side(() => [t - w, t + w]) : () => [t - w, t + w], nx: 40, nt: 1, offset: 0.0048 }), mats.gap, 'Panel gap');
 
   // ---- Body shell ----
   const body = new THREE.Group(); body.name = 'Body';
@@ -461,13 +509,81 @@ export function buildCar(mats, def, opts = {}) {
     plug.position.set(D.rear - 0.02, r.grilleY - 0.02, ez);
     body.add(ex, plug);
   }
+  const panels = def.panels || (ws ? [{ x0: ws.x1 + 0.12, x1: D.front - 0.2, half: 0.55 }] : []);
+  for (const pn of panels) {
+    const a = Math.PI / 2 - pn.half, b = Math.PI / 2 + pn.half;
+    body.add(shutX(pn.x0, () => [a, b]), shutX(pn.x1, () => [a, b]), shutT(pn.x0, pn.x1, a), shutT(pn.x0, pn.x1, b));
+  }
+  if (def.plates) {
+    const tex = plateTexture(def.plates.text || def.name.toUpperCase());
+    const plateMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.1 });
+    plateMat.name = 'plate';
+    for (const [x, y, rot] of [[D.front + 0.016, def.plates.front, Math.PI / 2], [D.rear - 0.016, def.plates.rear, -Math.PI / 2]]) {
+      if (y === undefined) continue;
+      const pg = new THREE.PlaneGeometry(0.52, 0.115); pg.rotateY(rot);
+      const plate = mesh(pg, plateMat, 'Number plate');
+      plate.position.set(x, y, 0);
+      const back = mesh(roundedBox(0.012, 0.13, 0.54, 0.005), mats.trim, 'Plate holder');
+      back.position.set(x - Math.sign(x) * 0.008, y, 0);
+      body.add(plate, back);
+    }
+  }
+  if (def.roofRails) {
+    const rr = def.roofRails;
+    // Find the roof height where the rails sit, out at their own width.
+    let ymax = 0;
+    for (let i = 0; i <= 10; i++) {
+      const x = rr.x0 + (rr.x1 - rr.x0) * (i / 10);
+      let t = Math.PI / 2;
+      while (t > 0.2 && K.skin(x, t).z < rr.z) t -= 0.01;
+      ymax = Math.max(ymax, K.skin(x, t).y);
+    }
+    for (const sd of [-1, 1]) {
+      const rail = mesh(roundedBox(rr.x1 - rr.x0, 0.03, 0.035, 0.012), mats.chrome, 'Roof rail');
+      rail.position.set((rr.x0 + rr.x1) / 2, ymax + 0.05, sd * rr.z);
+      body.add(rail);
+      for (const xx of [rr.x0 + 0.06, rr.x1 - 0.06]) {
+        const foot = mesh(roundedBox(0.06, 0.07, 0.04, 0.012), mats.trim, 'Roof rail');
+        foot.position.set(xx, ymax + 0.02, sd * rr.z);
+        body.add(foot);
+      }
+    }
+  }
+  // Projector lenses inside each headlight.
+  for (const sd of [1, -1]) {
+    const L = def.front.lamp;
+    for (const k of [0.38, 0.66]) {
+      const x = lerp(L.x0, L.x1, k);
+      const [ta, tb] = sweep(L.x0, L.x1, L.a, L.b)(x);
+      const tm = (ta + tb) / 2, th = sd > 0 ? tm : Math.PI - tm;
+      const p = K.skin(x, th), n = K.skinNormal(x, th);
+      const ring = mesh(new THREE.CircleGeometry(0.028, 28), mats.chrome, 'Headlight');
+      ring.position.copy(p).addScaledVector(n, 0.0055);
+      ring.lookAt(ring.position.clone().add(n));
+      const lens = mesh(new THREE.CircleGeometry(0.017, 24), mats.lens, 'Headlight');
+      lens.position.copy(p).addScaledVector(n, 0.0065);
+      lens.lookAt(lens.position.clone().add(n));
+      body.add(ring, lens);
+    }
+  }
   sprung.add(body);
   parts.body = body;
 
   // ---- Glass ----
   const glass = new THREE.Group(); glass.name = 'Glass';
-  const ws = def.windscreen;
-  if (ws) glass.add(mesh(K.patch({ x0: ws.x0, x1: ws.x1, range: (x) => { const s0 = lerp(ws.s0[0], ws.s0[1], smooth(ws.x0, ws.x1, x)); return [asin(s0), Math.PI - asin(s0)]; }, nx: 40, nt: 60, offset: 0.004 }), mats.glass, 'Windscreen'));
+  if (ws) {
+    glass.add(mesh(K.patch({ x0: ws.x0, x1: ws.x1, range: (x) => [asin(wsS0(x)), Math.PI - asin(wsS0(x))], nx: 40, nt: 60, offset: 0.004 }), mats.glass, 'Windscreen'));
+    // Black ceramic band round the screen, and wipers parked at its base.
+    glass.add(mesh(K.patch({ x0: ws.x1 - 0.06, x1: ws.x1, range: (x) => [asin(wsS0(x)), Math.PI - asin(wsS0(x))], nx: 4, nt: 60, offset: 0.0045 }), mats.trim, 'Screen frit'));
+    for (const k of [-1, 1]) {
+      const xw = ws.x1 - 0.085;
+      const a = k < 0 ? [asin(wsS0(xw)) + 0.08, Math.PI / 2 - 0.04] : [Math.PI / 2 + 0.06, Math.PI - asin(wsS0(xw)) - 0.25];
+      glass.add(mesh(K.patch({ x0: xw - 0.008, x1: xw + 0.008, range: () => a, nx: 1, nt: 30, offset: 0.012 }), mats.trim, 'Wiper'));
+    }
+  }
+  for (const w of fixedWins) for (const S of SIDES) {
+    glass.add(mesh(K.patch({ x0: w.x0, x1: w.x1, range: S((x) => [w.tBelt, asin(w.topC(x))]), nx: 30, nt: 12, offset: 0.004 }), mats.glass, 'Quarter window'));
+  }
   if (def.roofGlass) {
     const g = def.roofGlass;
     glass.add(mesh(K.patch({ x0: g.x0, x1: g.x1, range: () => [Math.PI / 2 - g.half, Math.PI / 2 + g.half], nx: 30, nt: 20, offset: 0.004 }), mats.glass, 'Roof glass'));
@@ -482,19 +598,36 @@ export function buildCar(mats, def, opts = {}) {
 
   // ---- Doors ----
   parts.doors = [];
-  for (const side of [1, -1]) {
+  for (const d of doorList) for (const side of [1, -1]) {
     const S = side > 0 ? RIGHT : LEFT;
+    const isFront = d === dr;
     let hinge;
-    if (dr.type === 'gullwing') hinge = new THREE.Vector3((dr.x0 + dr.x1) / 2, K.topLine((dr.x0 + dr.x1) / 2) - 0.01, side * 0.22);
-    else if (dr.type === 'conventional') hinge = K.skin(dr.x1 - 0.02, side > 0 ? 0.1 : Math.PI - 0.1);
-    else hinge = K.skin(dr.x1 - 0.04, side > 0 ? dr.tBelt : Math.PI - dr.tBelt);
-    const door = new THREE.Group(); door.name = side > 0 ? 'Right door' : 'Left door';
+    if (d.type === 'gullwing') hinge = new THREE.Vector3((d.x0 + d.x1) / 2, K.topLine((d.x0 + d.x1) / 2) - 0.01, side * 0.22);
+    else if (d.type === 'conventional') hinge = K.skin(d.x1 - 0.02, side > 0 ? 0.1 : Math.PI - 0.1);
+    else hinge = K.skin(d.x1 - 0.04, side > 0 ? d.tBelt : Math.PI - d.tBelt);
+    const door = new THREE.Group(); door.name = (side > 0 ? 'Right' : 'Left') + (isFront ? ' door' : ' rear door');
     door.position.copy(hinge);
     const inner = new THREE.Group(); inner.position.copy(hinge).negate();
     door.add(inner);
-    inner.add(mesh(K.patch({ x0: dr.x0, x1: dr.x1, range: S(() => [dr.t0, dr.tBelt]), nx: 60, nt: 30, offset: 0.0035 }), mats.paint, 'Door'));
-    inner.add(mesh(K.patch({ x0: dr.x0, x1: dr.x1, range: S(() => [dr.t0, dr.tBelt]), nx: 30, nt: 16, offset: -0.03, flip: true }), mats.interior, 'Door card'));
-    if (sw) inner.add(mesh(K.patch({ x0: sw.x0, x1: sw.x1, range: S(swRange), nx: 40, nt: 16, offset: 0.004 }), mats.glass, 'Side window'));
+    inner.add(mesh(K.patch({ x0: d.x0, x1: d.x1, range: S(() => [d.t0, d.tBelt]), nx: 60, nt: 30, offset: 0.0035 }), mats.paint, 'Door'));
+    inner.add(mesh(K.patch({ x0: d.x0, x1: d.x1, range: S(() => [d.t0, d.tBelt]), nx: 30, nt: 16, offset: -0.03, flip: true }), mats.interior, 'Door card'));
+    // Shut lines round the door skin and a flush handle.
+    inner.add(shutX(d.x0, () => [d.t0, d.tBelt], S), shutX(d.x1, () => [d.t0, d.tBelt], S), shutT(d.x0, d.x1, d.t0, S));
+    const hp = K.skin(d.x0 + 0.16, side > 0 ? d.tBelt - 0.09 : Math.PI - d.tBelt + 0.09);
+    const hn = K.skinNormal(d.x0 + 0.16, side > 0 ? d.tBelt - 0.09 : Math.PI - d.tBelt + 0.09);
+    const handle = mesh(roundedBox(0.14, 0.022, 0.016, 0.007), mats.handle, 'Door handle');
+    handle.position.copy(hp).addScaledVector(hn, 0.006);
+    handle.rotation.x = -Math.atan2(hn.y, Math.abs(hn.z)) * side;
+    inner.add(handle);
+    if (d.window) {
+      const w = d.window;
+      inner.add(mesh(K.patch({ x0: w.x0, x1: w.x1, range: S((x) => [d.tBelt, asin(d.top(x))]), nx: 40, nt: 16, offset: 0.004 }), mats.glass, 'Side window'));
+      inner.add(mesh(K.patch({ x0: w.x0, x1: w.x1, range: S((x) => [asin(d.top(x)) - 0.006, asin(d.top(x)) + 0.012]), nx: 40, nt: 2, offset: 0.006 }), mats.trim, 'Window frame'));
+      inner.add(mesh(K.patch({ x0: w.x0, x1: w.x1, range: S(() => [d.tBelt - 0.004, d.tBelt + 0.012]), nx: 40, nt: 2, offset: 0.006 }), mats.trim, 'Window seal'));
+    }
+    sprung.add(door);
+    parts.doors.push({ group: door, side, type: d.type });
+    if (!isFront) continue;
     const mirror = new THREE.Group();
     const headG = new THREE.SphereGeometry(1, 32, 16);
     headG.scale(0.12, 0.05, 0.085);
@@ -506,8 +639,6 @@ export function buildCar(mats, def, opts = {}) {
     mirror.add(head, mg, stalk);
     mirror.position.copy(K.skin(def.mirrorX, side > 0 ? dr.tBelt : Math.PI - dr.tBelt));
     inner.add(mirror);
-    sprung.add(door);
-    parts.doors.push({ group: door, side, type: dr.type });
   }
 
   // ---- Chassis ----
@@ -524,7 +655,12 @@ export function buildCar(mats, def, opts = {}) {
     tub.position.set(a, D.wheelR, 0);
     chassis.add(tub);
   }
-  const cab = def.cabin;
+  const cab = { ...def.cabin };
+  // Stretch the dark cabin shell under every piece of glass so nothing hollow shows through.
+  for (const v of [ws?.x0, ws?.x1, def.roofGlass?.x0, def.roofGlass?.x1, def.rearGlass?.x0, def.rearGlass?.x1, ...fixedWins.flatMap((w) => [w.x0, w.x1]), ...doorList.flatMap((d) => (d.window ? [d.window.x0, d.window.x1] : []))]) {
+    if (v === undefined) continue;
+    cab.x0 = Math.min(cab.x0, v - 0.03); cab.x1 = Math.max(cab.x1, v + 0.03);
+  }
   const cabRange = open ? () => [Math.PI - asin(open.s) + 0.02, 2 * Math.PI + asin(open.s) - 0.02] : () => [-Math.PI / 2, Math.PI * 1.5];
   chassis.add(mesh(K.patch({ x0: cab.x0, x1: cab.x1, range: cabRange, nx: 40, nt: 60, offset: -0.05, flip: true }), mats.interior, 'Cabin'));
   if (open) {
@@ -552,6 +688,13 @@ export function buildCar(mats, def, opts = {}) {
     base.position.set(cab.seatX, 0.27 + dy, s * 0.37);
     const back = mesh(roundedBox(0.12, 0.62, 0.46, 0.05), mats.leather, 'Seat');
     back.position.set(cab.seatX - 0.28, 0.55 + dy, s * 0.37); back.rotation.z = 0.32;
+    chassis.add(base, back);
+  }
+  if (cab.rearSeatX !== undefined) for (const s of [-1, 1]) {
+    const base = mesh(roundedBox(0.46, 0.12, 0.5, 0.04), mats.leather, 'Rear seat');
+    base.position.set(cab.rearSeatX, 0.31 + dy, s * 0.36);
+    const back = mesh(roundedBox(0.12, 0.6, 0.5, 0.05), mats.leather, 'Rear seat');
+    back.position.set(cab.rearSeatX - 0.27, 0.6 + dy, s * 0.36); back.rotation.z = 0.25;
     chassis.add(base, back);
   }
   const dash = mesh(roundedBox(0.3, 0.16, 1.5, 0.05), mats.interior, 'Dashboard');
