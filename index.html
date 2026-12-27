@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halcyon S1 model viewer</title>
+<meta name="claude:search" content="An interactive 3D model viewer for an original concept supercar called the Halcyon S1. You orbit, pan and zoom around the car like in a CAD program, snap to front, side, top and iso views with a view cube, switch to orthographic, wireframe, x-ray or clay, show dimensions, cut a section, explode the parts, open the scissor doors and repaint it. Studio-grey interface with a full-screen 3D stage.">
+<meta name="description" content="Orbit, pan and zoom an original 3D concept supercar like a CAD model: view cube, orthographic and x-ray modes, dimensions, section cut, exploded view and paint.">
+<meta name="theme-color" content="#dfe2e7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22none%22 stroke=%22%2318202b%22 stroke-width=%223%22/%3E%3Cpath d=%22M5 20 27 12%22 stroke=%22%232448c9%22 stroke-width=%223%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>
+  // Show load problems on the page instead of a blank stage.
+  (function () {
+    function show(msg) {
+      var el = document.getElementById('err');
+      if (!el) return;
+      el.querySelector('p').textContent = msg;
+      el.hidden = false;
+    }
+    window.addEventListener('error', function (e) { show(e.message || 'A script failed to load.'); });
+    window.addEventListener('unhandledrejection', function (e) { show(String(e.reason && e.reason.message || e.reason)); });
+    window.__showError = show;
+  })();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.min.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div>
+      <h1>Halcyon S1</h1>
+      <p>Concept supercar, full-size model</p>
+    </div>
+  </div>
+  <div class="actions">
+    <button type="button" id="helpBtn" class="ghost">Controls</button>
+    <button type="button" id="shotBtn" class="ghost">Save image</button>
+    <button type="button" id="panelToggle" class="solid" aria-expanded="false" aria-controls="panel">Inspector</button>
+  </div>
+</header>
+
+<main id="app">
+  <div id="stage">
+    <div class="loading" aria-live="polite">Building the model</div>
+  </div>
+
+  <nav class="views" aria-label="Camera views">
+    <button type="button" data-view="Iso" aria-pressed="true" title="Iso view (0)">Iso</button>
+    <button type="button" data-view="Front" title="Front view (1)">Front</button>
+    <button type="button" data-view="Back" title="Back view (2)">Back</button>
+    <button type="button" data-view="Left" title="Left view (3)">Left</button>
+    <button type="button" data-view="Right" title="Right view (4)">Right</button>
+    <button type="button" data-view="Top" title="Top view (5)">Top</button>
+    <button type="button" data-view="Fit" class="fit" title="Fit the car in view (F)">Fit</button>
+  </nav>
+
+  <div id="cube" class="cube" title="Click a face, edge or corner to look from there"></div>
+
+  <aside id="panel" class="panel" aria-label="Inspector">
+    <section>
+      <h2>Paint</h2>
+      <p class="paint-name"><span id="paintName">Ignition red</span></p>
+      <div id="swatches" class="swatches" role="group" aria-label="Paint colours"></div>
+      <label class="custom"><span>Pick any colour</span><input type="color" id="customPaint" value="#a8131d"></label>
+      <fieldset class="seg" aria-label="Finish">
+        <label><input type="radio" name="finish" value="gloss"><span>Gloss</span></label>
+        <label><input type="radio" name="finish" value="metallic" checked><span>Metallic</span></label>
+        <label><input type="radio" name="finish" value="satin"><span>Satin</span></label>
+      </fieldset>
+    </section>
+
+    <section>
+      <h2>Display</h2>
+      <fieldset class="seg five" aria-label="Render mode">
+        <label><input type="radio" name="mode" value="shaded" checked><span>Shaded</span></label>
+        <label><input type="radio" name="mode" value="edges"><span>Edges</span></label>
+        <label><input type="radio" name="mode" value="wire"><span>Wire</span></label>
+        <label><input type="radio" name="mode" value="xray"><span>X-ray</span></label>
+        <label><input type="radio" name="mode" value="clay"><span>Clay</span></label>
+      </fieldset>
+      <div class="toggles">
+        <label class="sw"><input type="checkbox" id="optOrtho"><span>Orthographic</span><kbd>O</kbd></label>
+        <label class="sw"><input type="checkbox" id="optDims"><span>Dimensions</span><kbd>M</kbd></label>
+        <label class="sw"><input type="checkbox" id="optGrid"><span>Floor grid</span><kbd>G</kbd></label>
+        <label class="sw"><input type="checkbox" id="optAxes"><span>Axes</span></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Move parts</h2>
+      <div class="toggles">
+        <label class="sw"><input type="checkbox" id="optDoors"><span>Open doors</span><kbd>D</kbd></label>
+        <label class="sw"><input type="checkbox" id="optLights"><span>Lights on</span><kbd>L</kbd></label>
+        <label class="sw"><input type="checkbox" id="optSpin"><span>Spin wheels</span><kbd>W</kbd></label>
+        <label class="sw"><input type="checkbox" id="optTurn"><span>Turntable</span><kbd>T</kbd></label>
+      </div>
+      <label class="range"><span>Steering <output id="steerOut">0°</output></span>
+        <input type="range" id="steer" min="-28" max="28" step="1" value="0"></label>
+      <label class="range"><span>Exploded view <output id="explodeOut">0%</output></span>
+        <input type="range" id="explode" min="0" max="100" step="1" value="0"></label>
+    </section>
+
+    <section>
+      <h2>Section cut</h2>
+      <div class="toggles">
+        <label class="sw"><input type="checkbox" id="optSection"><span>Cut through the car</span><kbd>X</kbd></label>
+      </div>
+      <div id="secControls" hidden>
+        <fieldset class="seg" aria-label="Cut plane">
+          <label><input type="radio" name="secAxisR" value="x" checked><span>Across</span></label>
+          <label><input type="radio" name="secAxisR" value="z"><span>Lengthwise</span></label>
+          <label><input type="radio" name="secAxisR" value="y"><span>Level</span></label>
+        </fieldset>
+        <select id="secAxis" hidden><option value="x">x</option><option value="z">z</option><option value="y">y</option></select>
+        <label class="range"><span>Plane position <output id="secReadout">Off</output></span>
+          <input type="range" id="secPos" min="0" max="100" step="1" value="50"></label>
+      </div>
+    </section>
+
+    <section class="spec">
+      <h2>Model</h2>
+      <dl>
+        <div><dt>Length</dt><dd><span id="specL">0</span> mm</dd></div>
+        <div><dt>Width</dt><dd><span id="specW">0</span> mm</dd></div>
+        <div><dt>Height</dt><dd><span id="specH">0</span> mm</dd></div>
+        <div><dt>Triangles</dt><dd id="tris">0</dd></div>
+      </dl>
+      <p class="note">An original design built from code for this viewer. It isn't based on any real car.</p>
+    </section>
+  </aside>
+
+  <footer class="status" aria-label="Viewer status">
+    <div><span>View</span><b id="viewName">Iso</b></div>
+    <div><span>Projection</span><b id="projName">Perspective</b></div>
+    <div class="wide"><span>Camera, mm</span><b id="camPos">0, 0, 0</b></div>
+    <div class="wide"><span>Pointer, mm</span><b id="pointer">Off the model</b></div>
+    <div class="wide"><span>Part</span><b id="partName">None</b></div>
+    <div><span>FPS</span><b id="fps">0</b></div>
+  </footer>
+</main>
+
+<dialog id="help" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">Controls</h2>
+  <div class="help-grid">
+    <div>
+      <h3>Mouse and trackpad</h3>
+      <ul>
+        <li><b>Orbit</b> drag with the left button</li>
+        <li><b>Pan</b> drag with the right button, or Shift and drag</li>
+        <li><b>Zoom</b> scroll, toward the pointer</li>
+        <li><b>Focus</b> double-click a point on the car</li>
+        <li><b>Snap a view</b> click the cube, an edge or a corner</li>
+      </ul>
+      <h3>Touch</h3>
+      <ul>
+        <li><b>Orbit</b> one finger</li>
+        <li><b>Zoom and pan</b> two fingers</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Keys</h3>
+      <ul class="keys">
+        <li><kbd>0</kbd> Iso <kbd>1</kbd> Front <kbd>2</kbd> Back</li>
+        <li><kbd>3</kbd> Left <kbd>4</kbd> Right <kbd>5</kbd> Top <kbd>6</kbd> Bottom</li>
+        <li><kbd>F</kbd> Fit the car in view</li>
+        <li><kbd>O</kbd> Orthographic on or off</li>
+        <li><kbd>V</kbd> Next render mode</li>
+        <li><kbd>M</kbd> Dimensions <kbd>G</kbd> Grid</li>
+        <li><kbd>D</kbd> Doors <kbd>L</kbd> Lights <kbd>W</kbd> Wheels</li>
+        <li><kbd>T</kbd> Turntable <kbd>X</kbd> Section cut</li>
+        <li><kbd>P</kbd> Save image <kbd>Arrows</kbd> Pan</li>
+      </ul>
+    </div>
+  </div>
+  <button type="button" id="helpClose" class="solid">Close</button>
+</dialog>
+
+<dialog id="shot" aria-labelledby="shotTitle">
+  <h2 id="shotTitle">Image of this view</h2>
+  <img id="shotImg" alt="Image of the current 3D view">
+  <p class="note">If the button does nothing in your browser, right-click the image and save it.</p>
+  <div class="row">
+    <a id="shotSave" class="solid button" download="halcyon-s1.png" href="#">Download PNG</a>
+    <button type="button" id="shotClose" class="ghost">Close</button>
+  </div>
+</dialog>
+
+<div id="err" class="err" role="alert" hidden>
+  <h2>The 3D view couldn't start</h2>
+  <p></p>
+  <span>This viewer needs a browser with WebGL turned on. Try a current Chrome, Edge, Firefox or Safari.</span>
+</div>
+
+<script>
+  // Keep the hidden select and the friendlier radio buttons in step.
+  document.addEventListener('change', function (e) {
+    if (e.target.name === 'secAxisR') {
+      var s = document.getElementById('secAxis');
+      s.value = e.target.value;
+      s.dispatchEvent(new Event('change'));
+    }
+  });
+  (function () {
+    var c = document.createElement('canvas');
+    var ok = !!(window.WebGL2RenderingContext && c.getContext('webgl2'));
+    if (!ok) window.__showError('WebGL 2 is not available here.');
+  })();
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
