@@ -117,6 +117,7 @@ const state = {
   doors: false, lights: true, spin: false, turntable: false, measure: false,
   steer: 0, explode: 0, ride: 0, section: false, secAxis: 'x', secPos: 0.5,
   paint: '#a8131d', finish: 'metallic', caliper: '#e0a526', rim: null, view: 'Iso',
+  stripes: false, stripe: '#f4f5f7',
 };
 let doorT = 0, lightT = 1, explodeT = 0, rideT = 0;
 
@@ -218,7 +219,7 @@ function loadCar(id, { resetLook = true } = {}) {
     state.paint = def.paint; state.caliper = def.caliper;
   }
   clearMeasure();
-  applyPaint(); markSwatch(); applyCaliper(); applyMode(); applySection();
+  applyPaint(); markSwatch(); applyCaliper(); applyStripes(); applyMode(); applySection();
   buildDims(); dims.visible = state.dims;
   updateSpec();
   document.querySelectorAll('[data-car]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.car === def.id)));
@@ -312,6 +313,15 @@ function applyPaint() {
   Object.assign(mats.paint, FINISH[state.finish]);
   mats.paint.needsUpdate = true;
   $('paintName').textContent = (PAINTS.find((p) => p.hex.toLowerCase() === state.paint.toLowerCase())?.name) || 'Custom colour';
+}
+const STRIPES = [
+  { name: 'White', hex: '#f4f5f7' }, { name: 'Black', hex: '#141619' }, { name: 'Gold', hex: '#c9a227' },
+  { name: 'Red', hex: '#b3121b' }, { name: 'Blue', hex: '#1f4fb8' },
+];
+function applyStripes() {
+  parts.stripes.visible = state.stripes;
+  mats.stripe.color.set(state.stripe);
+  document.querySelectorAll('#stripeColors .swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hex === state.stripe)));
 }
 function applyCaliper() {
   mats.caliper.color.set(state.caliper);
@@ -639,6 +649,9 @@ swatches.addEventListener('click', (e) => { const b = e.target.closest('.swatch'
 $('customPaint').addEventListener('input', (e) => { state.paint = e.target.value; applyPaint(); markSwatch(); });
 document.querySelectorAll('input[name=finish]').forEach((r) => r.addEventListener('change', () => { state.finish = r.value; applyPaint(); }));
 $('calipers').innerHTML = CALIPERS.map((p) => `<button type="button" class="swatch small" style="--c:${p.hex}" data-hex="${p.hex}" aria-label="${p.name} calipers" title="${p.name}"></button>`).join('');
+$('stripeColors').innerHTML = STRIPES.map((p) => `<button type="button" class="swatch small" style="--c:${p.hex}" data-hex="${p.hex}" aria-label="${p.name} stripes" title="${p.name}"></button>`).join('');
+$('stripeColors').addEventListener('click', (e) => { const b = e.target.closest('.swatch'); if (!b) return; state.stripe = b.dataset.hex; if (!state.stripes) $('optStripes').click(); applyStripes(); });
+bindToggle('optStripes', 'stripes', applyStripes);
 $('calipers').addEventListener('click', (e) => { const b = e.target.closest('.swatch'); if (!b) return; state.caliper = b.dataset.hex; applyCaliper(); });
 
 $('panelToggle').addEventListener('click', () => {
@@ -676,6 +689,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'x') click('optSection');
   else if (k === 'r') click('optMeasure');
   else if (k === 'b') click('optGlow');
+  else if (k === 's') click('optStripes');
   else if (k === 'c') { const i = CARS.findIndex((c) => c.id === state.car); switchCar(CARS[(i + 1) % CARS.length].id); }
   else if (k === 'p') screenshot();
   else if (k === 'escape' && state.measure) click('optMeasure');

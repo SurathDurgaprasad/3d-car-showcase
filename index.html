@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3D car showcase</title>
-<meta name="claude:search" content="An interactive 3D showroom of four original concept cars: a mid-engine supercar, a track hypercar, a front-engine grand tourer and an electric hypercar. You orbit, pan and zoom around each car like in a CAD program, snap views with a view cube, switch to orthographic, wireframe, x-ray or clay, measure between points, show dimensions, cut sections, explode the parts, open the doors, change paint, wheels, calipers and ride height, and switch between studio, night, sunset and blueprint scenes.">
-<meta name="description" content="Four original concept cars in a 3D showroom you can orbit, pan and zoom like a CAD model: view cube, measure tool, section cut, exploded view, night and blueprint scenes, paint and wheel choices.">
+<meta name="claude:search" content="An interactive 3D showroom of eight original concept cars, from a mid-engine supercar, track hypercar, grand tourer and electric hypercar to a race prototype, open roadster, lifted rally car and wedge supercar. You orbit, pan and zoom around each car like in a CAD program, snap views with a view cube, switch to orthographic, wireframe, x-ray or clay, measure between points, show dimensions, cut sections, explode the parts, open the doors, change paint, wheels, calipers and ride height, and switch between studio, night, sunset and blueprint scenes.">
+<meta name="description" content="Eight original concept cars in a 3D showroom you can orbit, pan and zoom like a CAD model: view cube, measure tool, section cut, exploded view, night and blueprint scenes, paint and wheel choices.">
 <meta name="theme-color" content="#dfe2e7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22none%22 stroke=%22%2318202b%22 stroke-width=%223%22/%3E%3Cpath d=%22M5 20 27 12%22 stroke=%22%232448c9%22 stroke-width=%223%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,6 +82,10 @@
         <label><input type="radio" name="finish" value="metallic" checked><span>Metallic</span></label>
         <label><input type="radio" name="finish" value="satin"><span>Satin</span></label>
       </fieldset>
+      <div class="toggles">
+        <label class="sw"><input type="checkbox" id="optStripes"><span>Racing stripes</span><kbd>S</kbd></label>
+      </div>
+      <div id="stripeColors" class="swatches five" role="group" aria-label="Stripe colours"></div>
     </section>
 
     <section>
@@ -215,7 +219,7 @@
         <li><kbd>3</kbd> Left <kbd>4</kbd> Right <kbd>5</kbd> Top <kbd>6</kbd> Bottom</li>
         <li><kbd>F</kbd> Fit the car in view</li>
         <li><kbd>O</kbd> Orthographic <kbd>V</kbd> Next render mode</li>
-        <li><kbd>M</kbd> Dimensions <kbd>G</kbd> Grid <kbd>B</kbd> Glow</li>
+        <li><kbd>M</kbd> Dimensions <kbd>G</kbd> Grid <kbd>B</kbd> Glow <kbd>S</kbd> Stripes</li>
         <li><kbd>R</kbd> Measure <kbd>Esc</kbd> Stop measuring</li>
         <li><kbd>D</kbd> Doors <kbd>L</kbd> Lights <kbd>W</kbd> Wheels</li>
         <li><kbd>T</kbd> Turntable <kbd>X</kbd> Section cut</li>

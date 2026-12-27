@@ -79,6 +79,8 @@ export function createMaterials() {
     lampGlass: new THREE.MeshPhysicalMaterial({ color: 0x15181d, metalness: 0.6, roughness: 0.08, clearcoat: 1 }),
     led: new THREE.MeshStandardMaterial({ color: 0xf2f6ff, emissive: 0xdfe9ff, emissiveIntensity: 0.6, roughness: 0.3 }),
     tail: new THREE.MeshStandardMaterial({ color: 0x4a0508, emissive: 0xff0012, emissiveIntensity: 0.5, roughness: 0.3 }),
+    stripe: new THREE.MeshPhysicalMaterial({ color: 0xf4f5f7, metalness: 0.1, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 }),
+    screen: new THREE.MeshPhysicalMaterial({ color: 0x9fb4c8, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.32, side: THREE.DoubleSide }),
   };
   for (const [k, v] of Object.entries(m)) v.name = k;
   return m;
@@ -87,7 +89,7 @@ export function createMaterials() {
 const LABELS = {
   paint: 'Body panel', glass: 'Glass', carbon: 'Carbon trim', trim: 'Trim', interior: 'Cabin',
   leather: 'Seat', tyre: 'Tyre', rim: 'Wheel', rimInner: 'Wheel barrel', chrome: 'Centre lock',
-  disc: 'Brake disc', caliper: 'Brake caliper', lampGlass: 'Lamp housing', led: 'Headlight', tail: 'Tail light',
+  disc: 'Brake disc', caliper: 'Brake caliper', lampGlass: 'Lamp housing', led: 'Headlight', tail: 'Tail light', stripe: 'Racing stripe', screen: 'Windscreen',
 };
 function mesh(g, mat, name) {
   const m = new THREE.Mesh(g, mat);
@@ -267,13 +269,14 @@ function rimWindows(style) {
 
 function buildWheel(D, width, mats, side, style) {
   const R = D.wheelR, hw = width / 2;
+  const wall = D.tyreWall || 0.105;
   const mount = new THREE.Group();
   const spin = new THREE.Group();
   const look = new THREE.Group();
   look.scale.z = side; // mirror so the face always points outward
   spin.add(look);
   mount.add(spin);
-  const rimR = R - 0.105;
+  const rimR = R - wall;
   const prof = [
     [rimR - 0.005, -hw + 0.012], [rimR + 0.04, -hw - 0.004], [R - 0.03, -hw + 0.002], [R - 0.008, -hw + 0.02],
     [R, -hw + 0.05], [R + 0.002, 0], [R, hw - 0.05], [R - 0.008, hw - 0.02], [R - 0.03, hw - 0.002],
@@ -350,15 +353,18 @@ export function buildCar(mats, def, opts = {}) {
   const parts = { sprung };
 
   const dr = def.door;
-  const sw = def.sideWindow;
-  const swTop = curve(sw.top);
+  const sw = def.sideWindow || null;
+  const swTop = sw ? curve(sw.top) : null;
   const swRange = (x) => [dr.tBelt, asin(swTop(x))];
+  const open = def.roadster || null;
   const inCut = (x, theta) => {
     let t = theta;
     if (t > Math.PI / 2) t = Math.PI - t;
+    // Open cockpit of a roadster.
+    if (open && x > open.x0 && x < open.x1 && t > asin(open.s)) return true;
     if (x < dr.x0 + 0.015 || x > dr.x1 - 0.015) return false;
     if (t < dr.t0 + 0.02) return false;
-    const top = x > sw.x0 + 0.01 && x < sw.x1 - 0.01 ? asin(swTop(x)) - 0.02 : dr.tBelt - 0.02;
+    const top = sw && x > sw.x0 + 0.01 && x < sw.x1 - 0.01 ? asin(swTop(x)) - 0.02 : dr.tBelt - 0.02;
     return t < top;
   };
 
@@ -461,7 +467,7 @@ export function buildCar(mats, def, opts = {}) {
   // ---- Glass ----
   const glass = new THREE.Group(); glass.name = 'Glass';
   const ws = def.windscreen;
-  glass.add(mesh(K.patch({ x0: ws.x0, x1: ws.x1, range: (x) => { const s0 = lerp(ws.s0[0], ws.s0[1], smooth(ws.x0, ws.x1, x)); return [asin(s0), Math.PI - asin(s0)]; }, nx: 40, nt: 60, offset: 0.004 }), mats.glass, 'Windscreen'));
+  if (ws) glass.add(mesh(K.patch({ x0: ws.x0, x1: ws.x1, range: (x) => { const s0 = lerp(ws.s0[0], ws.s0[1], smooth(ws.x0, ws.x1, x)); return [asin(s0), Math.PI - asin(s0)]; }, nx: 40, nt: 60, offset: 0.004 }), mats.glass, 'Windscreen'));
   if (def.roofGlass) {
     const g = def.roofGlass;
     glass.add(mesh(K.patch({ x0: g.x0, x1: g.x1, range: () => [Math.PI / 2 - g.half, Math.PI / 2 + g.half], nx: 30, nt: 20, offset: 0.004 }), mats.glass, 'Roof glass'));
@@ -488,7 +494,7 @@ export function buildCar(mats, def, opts = {}) {
     door.add(inner);
     inner.add(mesh(K.patch({ x0: dr.x0, x1: dr.x1, range: S(() => [dr.t0, dr.tBelt]), nx: 60, nt: 30, offset: 0.0035 }), mats.paint, 'Door'));
     inner.add(mesh(K.patch({ x0: dr.x0, x1: dr.x1, range: S(() => [dr.t0, dr.tBelt]), nx: 30, nt: 16, offset: -0.03, flip: true }), mats.interior, 'Door card'));
-    inner.add(mesh(K.patch({ x0: sw.x0, x1: sw.x1, range: S(swRange), nx: 40, nt: 16, offset: 0.004 }), mats.glass, 'Side window'));
+    if (sw) inner.add(mesh(K.patch({ x0: sw.x0, x1: sw.x1, range: S(swRange), nx: 40, nt: 16, offset: 0.004 }), mats.glass, 'Side window'));
     const mirror = new THREE.Group();
     const headG = new THREE.SphereGeometry(1, 32, 16);
     headG.scale(0.12, 0.05, 0.085);
@@ -508,7 +514,8 @@ export function buildCar(mats, def, opts = {}) {
   const chassis = new THREE.Group(); chassis.name = 'Chassis';
   const floorLen = D.front - D.rear - 0.7;
   const floor = mesh(roundedBox(floorLen, 0.04, 1.42, 0.015), mats.carbon, 'Floor');
-  floor.position.set((D.front + D.rear) / 2 + 0.05, 0.15, 0);
+  const fy = def.floorY ?? 0.15, dy = fy - 0.15;
+  floor.position.set((D.front + D.rear) / 2 + 0.05, fy, 0);
   chassis.add(floor);
   for (const a of [D.axleF, D.axleR]) {
     const tubG = new THREE.CylinderGeometry(D.archR - 0.012, D.archR - 0.012, 1.34, 40, 1, true, Math.PI / 2, Math.PI);
@@ -518,18 +525,39 @@ export function buildCar(mats, def, opts = {}) {
     chassis.add(tub);
   }
   const cab = def.cabin;
-  chassis.add(mesh(K.patch({ x0: cab.x0, x1: cab.x1, range: () => [-Math.PI / 2, Math.PI * 1.5], nx: 40, nt: 60, offset: -0.05, flip: true }), mats.interior, 'Cabin'));
+  const cabRange = open ? () => [Math.PI - asin(open.s) + 0.02, 2 * Math.PI + asin(open.s) - 0.02] : () => [-Math.PI / 2, Math.PI * 1.5];
+  chassis.add(mesh(K.patch({ x0: cab.x0, x1: cab.x1, range: cabRange, nx: 40, nt: 60, offset: -0.05, flip: true }), mats.interior, 'Cabin'));
+  if (open) {
+    // Raked wind deflector, roll hoops and headrest fairings.
+    const sy = K.topLine(open.screenX);
+    const screen = mesh(roundedBox(0.012, 0.3, open.screenW, 0.006), mats.screen, 'Windscreen');
+    screen.position.set(open.screenX - 0.08, sy + 0.1, 0);
+    screen.rotation.z = 1.0;
+    const frame = mesh(roundedBox(0.03, 0.03, open.screenW + 0.02, 0.01), mats.carbon, 'Screen frame');
+    frame.position.set(open.screenX - 0.2, sy + 0.2, 0);
+    chassis.add(screen, frame);
+    for (const s of [-1, 1]) {
+      const hy = K.topLine(open.hoopX);
+      const hoop = mesh(new THREE.TorusGeometry(0.17, 0.022, 10, 28, Math.PI), mats.chrome, 'Roll hoop');
+      hoop.rotation.y = Math.PI / 2;
+      hoop.position.set(open.hoopX, hy - 0.02, s * 0.37);
+      const hump = mesh(roundedBox(0.7, 0.16, 0.34, 0.08), mats.paint, 'Headrest fairing');
+      hump.position.set(open.hoopX - 0.4, hy - 0.04, s * 0.37);
+      hump.rotation.z = 0.12;
+      chassis.add(hoop, hump);
+    }
+  }
   for (const s of [-1, 1]) {
     const base = mesh(roundedBox(0.5, 0.12, 0.48, 0.04), mats.leather, 'Seat');
-    base.position.set(cab.seatX, 0.27, s * 0.37);
+    base.position.set(cab.seatX, 0.27 + dy, s * 0.37);
     const back = mesh(roundedBox(0.12, 0.62, 0.46, 0.05), mats.leather, 'Seat');
-    back.position.set(cab.seatX - 0.28, 0.55, s * 0.37); back.rotation.z = 0.32;
+    back.position.set(cab.seatX - 0.28, 0.55 + dy, s * 0.37); back.rotation.z = 0.32;
     chassis.add(base, back);
   }
   const dash = mesh(roundedBox(0.3, 0.16, 1.5, 0.05), mats.interior, 'Dashboard');
-  dash.position.set(cab.seatX + 0.67, 0.66, 0);
+  dash.position.set(cab.seatX + 0.67, 0.66 + dy, 0);
   const steering = mesh(new THREE.TorusGeometry(0.17, 0.018, 12, 40), mats.carbon, 'Steering wheel');
-  steering.position.set(cab.seatX + 0.4, 0.66, 0.37);
+  steering.position.set(cab.seatX + 0.4, 0.66 + dy, 0.37);
   steering.rotation.set(0, Math.PI / 2, 0); steering.rotateX(-0.45);
   chassis.add(dash, steering);
   for (const sd of [1, -1]) {
@@ -537,22 +565,56 @@ export function buildCar(mats, def, opts = {}) {
     chassis.add(mesh(K.patch({ x0, x1, range: () => (sd > 0 ? [-0.72, -0.28] : [Math.PI + 0.28, Math.PI + 0.72]), nx: 40, nt: 8, offset: 0.012 }), mats.carbon, 'Side skirt'));
   }
   const splitter = mesh(roundedBox(0.3, 0.022, def.splitterW || 1.5, 0.01), mats.carbon, 'Splitter');
-  splitter.position.set(D.front - 0.17, 0.135, 0);
+  splitter.position.set(D.front - 0.17, 0.135 + dy, 0);
   chassis.add(splitter);
   const diffuser = new THREE.Group();
   const fins = def.diffuserFins ?? 7;
   for (let k = 0; k < fins; k++) {
     const fin = mesh(roundedBox(0.5, 0.17, 0.012, 0.004), mats.carbon, 'Diffuser');
-    fin.position.set(D.rear + 0.3, 0.22, (k - (fins - 1) / 2) * 0.19);
+    fin.position.set(D.rear + 0.3, 0.22 + dy, (k - (fins - 1) / 2) * 0.19);
     fin.rotation.z = -0.32;
     diffuser.add(fin);
   }
   const diffPlate = mesh(roundedBox(0.55, 0.015, 1.4, 0.006), mats.carbon, 'Diffuser');
-  diffPlate.position.set(D.rear + 0.3, 0.2, 0); diffPlate.rotation.z = -0.32;
+  diffPlate.position.set(D.rear + 0.3, 0.2 + dy, 0); diffPlate.rotation.z = -0.32;
   diffuser.add(diffPlate);
   chassis.add(diffuser);
+  if (def.rally) {
+    const R = def.rally;
+    const ry = K.topLine(R.barX);
+    const rack = mesh(roundedBox(0.09, 0.06, 1.05, 0.02), mats.carbon, 'Roof light bar');
+    rack.position.set(R.barX, ry + 0.07, 0);
+    const leds = mesh(roundedBox(0.012, 0.03, 0.96, 0.006), mats.led, 'Roof light bar');
+    leds.position.set(R.barX + 0.048, ry + 0.07, 0);
+    for (const s of [-1, 1]) {
+      const leg = mesh(roundedBox(0.05, 0.07, 0.03, 0.01), mats.carbon, 'Roof light bar');
+      leg.position.set(R.barX, ry + 0.02, s * 0.45);
+      chassis.add(leg);
+    }
+    chassis.add(rack, leds);
+    const skid = mesh(roundedBox(0.5, 0.02, 1.2, 0.01), mats.chrome, 'Skid plate');
+    skid.position.set(D.front - 0.35, (D.wheelR + 0.02) * 0.45, 0); skid.rotation.z = 0.18;
+    chassis.add(skid);
+    for (const a of [D.axleF, D.axleR]) for (const s of [-1, 1]) {
+      const flap = mesh(roundedBox(0.012, 0.2, 0.26, 0.005), mats.trim, 'Mud flap');
+      flap.position.set(a - D.archR - 0.01, 0.2, s * (a > 0 ? D.trackF : D.trackR));
+      chassis.add(flap);
+    }
+  }
   sprung.add(chassis);
   parts.chassis = chassis;
+
+  // ---- Racing stripes (shown on request) ----
+  const stripes = new THREE.Group(); stripes.name = 'Racing stripes'; stripes.visible = false;
+  const glassStart = Math.min(ws ? ws.x1 : D.front, open ? open.x1 : D.front);
+  const rearEnd = Math.min(...[def.engine?.x0, def.rearGlass?.x0, sw?.x0, open?.x0, def.roadster ? open.hoopX - 0.85 : undefined].filter((v) => v !== undefined)) - 0.04;
+  const segs = [[glassStart + 0.03, D.front - 0.03], [D.rear + 0.03, rearEnd]];
+  for (const [x0, x1] of segs) {
+    if (x1 - x0 < 0.1) continue;
+    for (const S of SIDES) stripes.add(mesh(K.patch({ x0, x1, range: S(() => [Math.PI / 2 - 0.2, Math.PI / 2 - 0.07]), nx: 60, nt: 4, offset: 0.0052 }), mats.stripe, 'Racing stripe'));
+  }
+  sprung.add(stripes);
+  parts.stripes = stripes;
 
   // ---- Rear wing ----
   const wing = new THREE.Group(); wing.name = 'Rear wing';

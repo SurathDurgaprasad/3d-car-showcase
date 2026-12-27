@@ -1,6 +1,6 @@
 # 3D car showcase
 
-A browser 3D showroom of four original concept cars. You can look at each one from any angle the way you would a part in a CAD program.
+A browser 3D showroom of eight original concept cars. You can look at each one from any angle the way you would a part in a CAD program.
 
 Live site (once GitHub Pages is on): https://surathdurgaprasad.github.io/3d-car-showcase/
 
@@ -14,6 +14,10 @@ Every car is built entirely in code (`js/car.js` plus the numbers in `js/cars.js
 | Strix R | Track hypercar | Gullwing | Wide and low, roof scoop, shark fin, swan-neck wing |
 | Vela GT | Front-engine grand tourer | Front-hinged | Long bonnet, fastback glass, ducktail, quad exhausts |
 | Nimbus E | Electric hypercar | Butterfly | Teardrop body, panoramic roof, light bars, aero wheels |
+| Aegis P1 | Endurance race prototype | Butterfly | Bubble canopy between tall fenders, big fin, wide wing |
+| Lumen Spyder | Open-top roadster | Front-hinged | No roof, wind deflector, twin roll hoops, headrest fairings |
+| Rook XR | Rally supercar | Front-hinged | Lifted on chunky tyres, flared arches, roof light bar, mud flaps |
+| Kairo W | Wedge supercar | Scissor | Straight-line wedge, louvred engine cover, full-width tail light |
 
 Link straight to a car with its id after `#`, for example `#strix-r`.
 
@@ -29,7 +33,7 @@ Link straight to a car with its id after `#`, for example `#strix-r`.
 - **Dimensions**: length, width, height and wheelbase drawn in the scene.
 - **Section cut**: slice across, lengthwise or level, and drag the plane through the car.
 - **Move parts**: open the doors (each car has its own kind), lights, spinning wheels, steering, ride height and an exploded view.
-- **Paint**: eight colours or any custom colour, in gloss, metallic or satin.
+- **Paint**: eight colours or any custom colour, in gloss, metallic or satin, plus racing stripes in five colours.
 - **Wheels**: four rim designs and five caliper colours.
 - **Status bar**: camera position, the point under the pointer (mm) and the name of the part.
 - **Save image** of the current view as a PNG.
@@ -61,13 +65,13 @@ The empty `.nojekyll` file tells Pages to serve the files as they are.
 | `style.css` | Look of the interface, light and dark, plus scene tweaks |
 | `js/main.js` | Viewer: renderer, cameras, controls, scenes, modes, measuring, dimensions, section cut, UI |
 | `js/car.js` | The procedural car builder: body skin, glass, doors, wheels, wings, cabin |
-| `js/cars.js` | The four car designs as numbers |
+| `js/cars.js` | The eight car designs as numbers |
 | `js/viewcube.js` | The orientation cube |
 | `vendor/three/` | Three.js r171 and the add-ons it uses, copied unchanged so the site needs no CDN |
 
 ## Add or change a car
 
-Copy an entry in `js/cars.js` and change its numbers. The body comes from the `curves` keys: `halfWidth`, `topLine` (roof and bonnet height), `beltLine`, `sillLine`, `squareness` and `tumble`. Each pair is `[x position in metres, value]`, with the nose at `dims.front`. Keep the bonnet higher than the top of the wheel arch (`wheelR + archR`) over each axle. Door types are `scissor`, `gullwing`, `conventional` and `butterfly`; wing types are `fixed`, `swan`, `ducktail` and `none`.
+Copy an entry in `js/cars.js` and change its numbers. The body comes from the `curves` keys: `halfWidth`, `topLine` (roof and bonnet height), `beltLine`, `sillLine`, `squareness` and `tumble`. Each pair is `[x position in metres, value]`, with the nose at `dims.front`. Keep the bonnet higher than the top of the wheel arch (`wheelR + archR`) over each axle. Door types are `scissor`, `gullwing`, `conventional` and `butterfly`; wing types are `fixed`, `swan`, `ducktail` and `none`. Add `roadster` for an open cockpit, `rally` for the roof light bar, skid plate and mud flaps, and `floorY` with a higher `sillLine` for more ground clearance.
 
 ## Credits
 

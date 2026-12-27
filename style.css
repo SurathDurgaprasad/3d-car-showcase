@@ -280,8 +280,11 @@ body[data-scene=blueprint] .views, body[data-scene=blueprint] .status {
   --panel: rgb(20 26 36 / 0.82); --ink: #e8ebef; --ink-soft: #a7afba; --line: #3a4352; --bg: #12161d; color: var(--ink);
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1760px) {
   .garage button span { display: none; }
+  .garage button { min-height: 40px; padding: 4px 10px; }
+}
+@media (max-width: 1180px) {
   #helpBtn { display: none; }
 }
 @media (max-width: 899px) {
@@ -291,3 +294,7 @@ body[data-scene=blueprint] .views, body[data-scene=blueprint] .status {
   .brand > div { min-width: 0; }
   #tourBtn { display: none; }
 }
+
+#stripeColors { margin-top: 6px; }
+.garage { justify-content: flex-start; mask-image: linear-gradient(90deg, #000 92%, transparent); }
+@media (min-width: 1500px) { .garage { justify-content: center; mask-image: none; } }
